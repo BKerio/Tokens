@@ -7,8 +7,8 @@ import { DecodedStruct, FieldSpec, TMessageType, TType, ThriftReader, ThriftWrit
  * Client for the Prism STS token vending API (Thrift binary/framed over TLS) -
  * the Node port of the legacy PrismTokenService + generated PHP TokenApiClient.
  *
- * Only the three RPCs TokenPap uses are implemented: signInWithPassword,
- * issueCreditToken and issueSetControlToken. Field ids/types mirror the
+ * Only the RPCs TokenPap uses are implemented: signInWithPassword,
+ * issueCreditToken, issueMseToken and issueSetControlToken. Field ids/types mirror the
  * PrismToken1 IDL exactly.
  */
 
@@ -23,6 +23,11 @@ export interface MeterConfigIn {
   ken: number;
   allowKrnUpdate?: boolean;
 }
+
+/** A non-credit token: a standard STS engineering token, or a manufacturer set-control token. */
+export type ControlCommand =
+  | { kind: 'mse'; subclass: number; value: number }
+  | { kind: 'set-control'; index: number; value: number; isFlag: boolean };
 
 /** The fields of a Prism `Token` TokenPap cares about. */
 export interface IssuedToken {
@@ -266,6 +271,28 @@ export class PrismClient {
       { id: 8, type: TType.I64, value: 0 },
     ]);
     return ((result.get(0) as DecodedStruct[] | undefined) ?? []).map(decodeToken);
+  }
+
+  /** Meter-specific engineering token (STS class 2), e.g. clear credit / clear tamper. */
+  async issueMseToken(meter: MeterConfigIn, subclass: number, transferAmount: number): Promise<IssuedToken[]> {
+    const accessToken = await this.ensureSignedIn();
+    this._lastMessageId = generateMessageId();
+    const result = await this.call('issueMseToken', [
+      { id: 1, type: TType.STRING, value: this._lastMessageId },
+      { id: 2, type: TType.STRING, value: accessToken },
+      { id: 3, type: TType.STRUCT, value: {}, fields: meterConfigFields(meter) },
+      { id: 4, type: TType.I16, value: subclass },
+      { id: 5, type: TType.DOUBLE, value: transferAmount },
+      { id: 6, type: TType.I64, value: 0 }, // tokenTime: now
+      { id: 7, type: TType.I64, value: 0 }, // flags
+    ]);
+    return ((result.get(0) as DecodedStruct[] | undefined) ?? []).map(decodeToken);
+  }
+
+  issueControlToken(meter: MeterConfigIn, c: ControlCommand): Promise<IssuedToken[]> {
+    return c.kind === 'mse'
+      ? this.issueMseToken(meter, c.subclass, c.value)
+      : this.issueSetControlToken(meter, c.isFlag, c.index, c.value);
   }
 
   close(): void {

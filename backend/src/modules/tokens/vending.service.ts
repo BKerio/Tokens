@@ -3,8 +3,9 @@ import type { Meter, Payment, Prisma } from '../../generated/prisma/index.js';
 import { TokenOwnerType, TokenType, TransactionStatus, VendMode } from '../../shared/types/index.js';
 import { UnprocessableError, UpstreamError } from '../../shared/errors/AppError.js';
 import { normalizeMsisdn } from '../../shared/utils/phone.js';
-import { MeterConfigIn, PrismApiError, tokenStrings } from '../../integrations/prism/prism.client.js';
+import { MeterConfigIn, PrismApiError, tokenStrings, type ControlCommand } from '../../integrations/prism/prism.client.js';
 import { GatewayCredentialsService } from '../settings/gateway-credentials.service.js';
+import { resolveControl } from './control-token.js';
 
 /** STS defaults used when neither VendingSetting nor the meter specifies a value. */
 const STS_DEFAULTS = { sgc: 600909, krn: 1, ti: 1, ea: 7, tct: 1, ken: 255 };
@@ -111,15 +112,11 @@ export class VendingService {
   }
 
   private controlConfig(tokenType: Exclude<TokenType, 'CREDIT'>, controlValue?: number) {
-    const cfg = this.app.config.TOKEN_CONTROLS[tokenType];
-    if (cfg.index === null) {
-      throw new UnprocessableError(`Control token mapping for ${tokenType} is not configured on the server.`);
+    try {
+      return resolveControl(this.app.config.TOKEN_CONTROLS, tokenType, controlValue);
+    } catch (err) {
+      throw new UnprocessableError((err as Error).message);
     }
-    const value = tokenType === TokenType.SET_MAX_OVERDRAFT ? (controlValue ?? cfg.value) : cfg.value;
-    if (value === null || value === undefined) {
-      throw new UnprocessableError(`Control value for ${tokenType} is required.`);
-    }
-    return { index: cfg.index, value, isFlag: cfg.isFlag };
   }
 
   /** Tells admins and the meter's owner that a transaction was recorded. */
@@ -139,7 +136,7 @@ export class VendingService {
 
     let amount: number | null = null;
     let units: number | null = null;
-    let control: { index: number; value: number; isFlag: boolean } | null = null;
+    let control: ControlCommand | null = null;
 
     if (input.tokenType === TokenType.CREDIT) {
       if (input.amount === undefined) throw new UnprocessableError('Amount is required for credit vending.');
@@ -168,7 +165,7 @@ export class VendingService {
       units,
       tokenType: input.tokenType,
       vendMode: input.tokenType === TokenType.CREDIT ? vendMode : null,
-      controlIndex: control?.index ?? null,
+      controlIndex: control?.kind === 'set-control' ? control.index : null,
       controlValue: control?.value ?? null,
       externalTransactionId: input.externalTransactionId ?? null,
       transactionTime: input.transactionTime ?? null,
@@ -182,7 +179,7 @@ export class VendingService {
       vend = await this.withPrism(async (client) =>
         tokenStrings(
           control
-            ? await client.issueSetControlToken(config, control.isFlag, control.index, control.value)
+            ? await client.issueControlToken(config, control)
             : await client.issueCreditToken(config, amount!),
         ),
       );

@@ -25,7 +25,7 @@ import { PrismTestService, type PrismControlType } from '../src/modules/tokens/p
  * Options:
  *   --control=<type>   issue a control token instead of credit:
  *                      clear_tamper | clear_credit | set_max_overdraft
- *                      (uses the TOKEN_CONTROL_* mappings from .env)
+ *                      (set_max_overdraft needs TOKEN_CONTROL_MAX_OVERDRAFT_INDEX in .env)
  *   --value=<n>        control value for set_max_overdraft
  *   --raw              skip the database: use the legacy test meter's STS values
  *                      (SGC 600909, KRN 1, TI 1, EA 7, KEN 255), ignoring Vending Control

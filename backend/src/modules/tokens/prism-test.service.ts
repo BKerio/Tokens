@@ -1,5 +1,6 @@
 import { AppContext } from '../../context.js';
-import { PrismApiError, tokenStrings, type IssuedToken, type MeterConfigIn } from '../../integrations/prism/prism.client.js';
+import { PrismApiError, tokenStrings, type ControlCommand, type IssuedToken, type MeterConfigIn } from '../../integrations/prism/prism.client.js';
+import { resolveControl, type ControlTokenType } from './control-token.js';
 import { VendingService } from './vending.service.js';
 
 /**
@@ -14,7 +15,7 @@ import { VendingService } from './vending.service.js';
 /** Laravel's `prism:test-token` dummy meter values. */
 export const LEGACY_TEST_METER = { sgc: 600909, krn: 1, ti: 1, ea: 7, ken: 255 };
 
-export type PrismControlType = 'CLEAR_TAMPER' | 'CLEAR_CREDIT' | 'SET_MAX_OVERDRAFT';
+export type PrismControlType = ControlTokenType;
 
 export interface PrismTestInput {
   meterNumber: string;
@@ -110,7 +111,7 @@ export class PrismTestService {
 
     // ── 1. Meter config: the same path a live vend takes, unless raw ─────────
     let meterConfig: MeterConfigIn | null = null;
-    let control: { index: number; value: number; isFlag: boolean } | null = null;
+    let control: ControlCommand | null = null;
     const configOk = await step('config', async () => {
       if (input.raw) {
         meterConfig = { drn: input.meterNumber, tct: 1, allowKrnUpdate: false, ...LEGACY_TEST_METER };
@@ -129,12 +130,8 @@ export class PrismTestService {
         }
       }
       if (input.control) {
-        const cfg = env.TOKEN_CONTROLS[input.control];
-        if (cfg.index === null) throw new Error(`Control token mapping for ${input.control} is not configured (TOKEN_CONTROL_*_INDEX in the server .env).`);
-        const value = input.control === 'SET_MAX_OVERDRAFT' ? (input.value ?? cfg.value) : cfg.value;
-        if (value === null || value === undefined || Number.isNaN(value)) throw new Error(`A control value is required for ${input.control}.`);
-        control = { index: cfg.index, value, isFlag: cfg.isFlag };
-        result.controlValue = value;
+        control = resolveControl(env.TOKEN_CONTROLS, input.control, input.value);
+        result.controlValue = control.value;
       }
       const { drn: _drn, allowKrnUpdate: _k, ...sts } = meterConfig!;
       result.sts = sts;
@@ -159,9 +156,9 @@ export class PrismTestService {
       } else {
         let issued: IssuedToken[] = [];
         const generated = await step('generate', async () => {
-          const c = control as { index: number; value: number; isFlag: boolean } | null;
+          const c = control as ControlCommand | null;
           issued = c
-            ? await client.issueSetControlToken(meterConfig!, c.isFlag, c.index, c.value)
+            ? await client.issueControlToken(meterConfig!, c)
             : await client.issueCreditToken(meterConfig!, result.amount!);
           return `${issued.length} token(s)`;
         });
