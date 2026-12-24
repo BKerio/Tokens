@@ -12,13 +12,13 @@
 TokenPap turns mobile money into prepaid electricity and water tokens, delivered by SMS,<br>
 and gives landlords one place to run the rent behind every meter.
 
-![Node.js](https://img.shields.io/badge/Node.js-22-339933?logo=node.js&logoColor=white)
-![Fastify](https://img.shields.io/badge/Fastify-5-000000?logo=fastify&logoColor=white)
-![TypeScript](https://img.shields.io/badge/TypeScript-end%20to%20end-3178C6?logo=typescript&logoColor=white)
-![PostgreSQL](https://img.shields.io/badge/PostgreSQL-Prisma%207-4169E1?logo=postgresql&logoColor=white)
-![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black)
-![Tailwind CSS](https://img.shields.io/badge/Tailwind%20CSS-4-06B6D4?logo=tailwindcss&logoColor=white)
-![Socket.IO](https://img.shields.io/badge/Socket.IO-live%20events-010101?logo=socket.io&logoColor=white)
+![Node.js](https://img.shields.io/badge/Node.js-22-339933)
+![Fastify](https://img.shields.io/badge/Fastify-5-000000)
+![TypeScript](https://img.shields.io/badge/TypeScript-end%20to%20end-3178C6)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL-Prisma%207-4169E1)
+![React](https://img.shields.io/badge/React-19-61DAFB)
+![Tailwind CSS](https://img.shields.io/badge/Tailwind%20CSS-4-06B6D4)
+![Socket.IO](https://img.shields.io/badge/Socket.IO-live%20events-010101)
 ![M-Pesa](https://img.shields.io/badge/M--Pesa-STK%20%C2%B7%20C2B-00A651)
 ![STS](https://img.shields.io/badge/STS-Prism%20vending-0B1F4B)
 
@@ -172,12 +172,12 @@ Vendors can register themselves at `/register`, and stay `PENDING` until an admi
 
 | Permission | Manager | Accountant | Caretaker | Viewer |
 |---|:-:|:-:|:-:|:-:|
-| View properties, tenants, leases, ledger and meters | ✅ | ✅ | ✅ | ✅ |
-| Record payments | ✅ | ✅ | ✅ | |
-| Manage tenants | ✅ | | ✅ | |
-| Manage properties and leases | ✅ | | | |
-| Charges, deposits, expenses and reversals | ✅ | ✅ | | |
-| View reports | ✅ | ✅ | | ✅ |
+| View properties, tenants, leases, ledger and meters | Yes | Yes | Yes | Yes |
+| Record payments | Yes | Yes | Yes | |
+| Manage tenants | Yes | | Yes | |
+| Manage properties and leases | Yes | | | |
+| Charges, deposits, expenses and reversals | Yes | Yes | | |
+| View reports | Yes | Yes | | Yes |
 | Manage staff and locations | | | | |
 
 Only the landlord can manage staff and locations. Permissions are defined in [`access.ts`](backend/src/modules/rentals/access.ts) and enforced by the API.
@@ -199,7 +199,6 @@ Clear tamper and clear credit are standard STS engineering tokens. Max overdraft
 
 <table>
 <tr>
-<td width="56" align="center">🛑</td>
 <td>
 
 **Get the index from the manufacturer**<br>
@@ -273,7 +272,6 @@ npm run dev                   # http://localhost:5173
 
 <table>
 <tr>
-<td width="56" align="center">💡</td>
 <td>
 
 **Testing locally**<br>
@@ -320,7 +318,6 @@ M-Pesa and SMS credentials are entered under **Settings** and stored encrypted w
 
 <table>
 <tr>
-<td width="56" align="center">🔐</td>
 <td>
 
 **Protect this key**<br>
@@ -534,7 +531,6 @@ Run these from `backend/`.
 
 <table>
 <tr>
-<td width="56" align="center">⚡</td>
 <td>
 
 **This is not a simulation**<br>
