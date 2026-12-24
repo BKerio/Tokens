@@ -14,9 +14,9 @@ type TokenOption = 'CREDIT' | PrismControlType;
 
 const OPTIONS: { value: TokenOption; label: string; help: string }[] = [
   { value: 'CREDIT', label: 'Credit', help: 'Issue a credit token for the amount below.' },
-  { value: 'CLEAR_TAMPER', label: 'Clear tamper', help: 'Control token that clears the tamper state (TOKEN_CONTROL_CLEAR_TAMPER_* mapping).' },
-  { value: 'CLEAR_CREDIT', label: 'Clear credit', help: 'Control token that clears stored credit (TOKEN_CONTROL_CLEAR_CREDIT_* mapping).' },
-  { value: 'SET_MAX_OVERDRAFT', label: 'Max overdraft', help: 'Control token that sets the overdraft limit (TOKEN_CONTROL_MAX_OVERDRAFT_* mapping).' },
+  { value: 'CLEAR_TAMPER', label: 'Clear tamper', help: 'Control token that clears the tamper state (standard STS token).' },
+  { value: 'CLEAR_CREDIT', label: 'Clear credit', help: 'Control token that clears stored credit (standard STS token).' },
+  { value: 'SET_MAX_OVERDRAFT', label: 'Max overdraft', help: 'Control token that sets the overdraft limit (needs TOKEN_CONTROL_MAX_OVERDRAFT_INDEX in the server .env).' },
 ];
 
 const SOURCE_LABEL: Record<PrismTestResult['source'], string> = {
