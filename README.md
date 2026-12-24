@@ -197,8 +197,17 @@ Only the landlord can manage staff and locations. Permissions are defined in [`a
 
 Clear tamper and clear credit are standard STS engineering tokens. Max overdraft is different: each manufacturer chooses its own control index, so it stays disabled until you set one.
 
-> [!CAUTION]
-> Never guess a control index. Prism can issue a valid token that changes a different setting on the meter.
+<table>
+<tr>
+<td width="56" align="center">🛑</td>
+<td>
+
+**Get the index from the manufacturer**<br>
+Never guess a control index. Prism can issue a valid token that changes a different setting on the meter.
+
+</td>
+</tr>
+</table>
 
 **Where the STS key values come from.** For supply group (SGC), key revision (KRN), tariff index (TI), encryption algorithm (EA) and key expiry (KEN), the first value found is used:
 
@@ -262,8 +271,17 @@ npm run dev                   # http://localhost:5173
 5. Check the Prism connection under **Prism test**.
 6. Open `/buy`, enter the meter number and pay.
 
-> [!NOTE]
-> Safaricom can't send callbacks to `localhost`. Payments still complete during development because the API asks Safaricom for the result, but use a tunnel such as ngrok to test the callback itself.
+<table>
+<tr>
+<td width="56" align="center">💡</td>
+<td>
+
+**Testing locally**<br>
+Safaricom can't send callbacks to `localhost`. Payments still complete during development because the API asks Safaricom for the result, but use a tunnel such as ngrok to test the callback itself.
+
+</td>
+</tr>
+</table>
 
 ---
 
@@ -300,8 +318,17 @@ Only `DATABASE_URL` and `JWT_SECRET` are required to start. See [`.env.example`]
 
 M-Pesa and SMS credentials are entered under **Settings** and stored encrypted with AES-256-GCM. Each payment uses the Daraja account of the vendor or landlord who owns the meter, or the global account if they have none.
 
-> [!WARNING]
-> Changing `ENCRYPTION_KEY` makes saved credentials unreadable. If you never set one, changing `JWT_SECRET` has the same effect.
+<table>
+<tr>
+<td width="56" align="center">🔐</td>
+<td>
+
+**Protect this key**<br>
+Changing `ENCRYPTION_KEY` makes saved credentials unreadable. If you never set one, changing `JWT_SECRET` has the same effect.
+
+</td>
+</tr>
+</table>
 
 ---
 
@@ -505,8 +532,17 @@ Run these from `backend/`.
 | `npx tsx scripts/create-user.ts <email> <password> <name> [ADMIN\|SUPER_ADMIN]` | Create an operator or reset their password |
 | `npx tsx scripts/set-super-admin.ts <email>` | Make an operator a super admin |
 
-> [!IMPORTANT]
-> `prism:test` issues a **real token** on whichever Prism server is configured. It doesn't save a transaction or send an SMS.
+<table>
+<tr>
+<td width="56" align="center">⚡</td>
+<td>
+
+**This is not a simulation**<br>
+`prism:test` issues a **real token** on whichever Prism server is configured. It doesn't save a transaction or send an SMS.
+
+</td>
+</tr>
+</table>
 
 ---
 
