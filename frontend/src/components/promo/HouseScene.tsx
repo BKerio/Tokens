@@ -22,7 +22,22 @@ const ENTER_AT = TYPE_AT + KEY_TIMES[KEY_TIMES.length - 1] + 0.6;
 const ACCEPTED_AT = ENTER_AT + 0.25;
 const ZOOM_OUT = ACCEPTED_AT + 0.9;
 const LIGHTS_AT = ZOOM_OUT + 0.4;
-export const HOUSE_DURATION = LIGHTS_AT + 2.9;
+const JUMP_AT = LIGHTS_AT + 0.75; // first take-off
+const JUMP_AIR = 0.5;
+const JUMP_GAP = 0.74; // take-off to take-off
+export const HOUSE_DURATION = LIGHTS_AT + 4;
+
+/** Two jumps for joy: height off the floor, knee bend (take-off and landing), and legs tucked in the air. */
+function jumpAt(lt: number) {
+  let up = 0, crouch = 0, tuck = 0;
+  for (const at of [JUMP_AT, JUMP_AT + JUMP_GAP]) {
+    const u = prog(lt, at, JUMP_AIR);
+    up += 38 * 4 * u * (1 - u);
+    tuck += Math.sin(u * Math.PI);
+    crouch = Math.max(crouch, Math.sin(prog(lt, at - 0.24, 0.24) * Math.PI), Math.sin(prog(lt, at + JUMP_AIR, 0.24) * Math.PI));
+  }
+  return { up, crouch, tuck };
+}
 
 /** The customer's position: in from the left, slowing to a stop at the meter. */
 const walkerX = (lt: number) => lerp(-34, 198, 1 - Math.pow(1 - prog(lt, 0, WALK), 1.5));
@@ -49,11 +64,11 @@ const SKIN_FAR = '#754730';
 const SKIN_LINE = '#5E3723';
 
 /** Two-bone limb: where the elbow goes so the wrist reaches its target. */
-function elbow(a: Pt, b: Pt): Pt {
+function elbow(a: Pt, b: Pt, bend = 1): Pt {
   const dx = b.x - a.x, dy = b.y - a.y;
   const d = clamp(Math.hypot(dx, dy), 4, UPPER_ARM + FOREARM - 0.1);
   const k = Math.acos(clamp((UPPER_ARM ** 2 + d * d - FOREARM ** 2) / (2 * UPPER_ARM * d), -1, 1));
-  const ang = Math.atan2(dy, dx) + k; // bends down and back
+  const ang = Math.atan2(dy, dx) + k * bend; // 1 bends down and back, -1 the other way (arm raised overhead)
   return { x: a.x + Math.cos(ang) * UPPER_ARM, y: a.y + Math.sin(ang) * UPPER_ARM };
 }
 
@@ -72,10 +87,10 @@ function Taper({ a, b, ra, rb, fill }: { a: Pt; b: Pt; ra: number; rb: number; f
 
 const mix = (a: Pt, b: Pt, k: number): Pt => ({ x: lerp(a.x, b.x, k), y: lerp(a.y, b.y, k) });
 
-function Arm({ from, wrist, sleeve, skin, point = 0, opacity = 1, holding = false }: {
-  from: Pt; wrist: Pt; sleeve: string; skin: string; point?: number; opacity?: number; holding?: boolean;
+function Arm({ from, wrist, sleeve, skin, point = 0, bend = 1, opacity = 1, holding = false }: {
+  from: Pt; wrist: Pt; sleeve: string; skin: string; point?: number; bend?: number; opacity?: number; holding?: boolean;
 }) {
-  const e = elbow(from, wrist);
+  const e = elbow(from, wrist, bend);
   const deg = (Math.atan2(wrist.y - e.y, wrist.x - e.x) * 180) / Math.PI;
   return (
     <g opacity={opacity}>
@@ -101,7 +116,7 @@ function Arm({ from, wrist, sleeve, skin, point = 0, opacity = 1, holding = fals
   );
 }
 
-function Head() {
+function Head({ smile }: { smile: number }) {
   return (
     <g>
       <path d="M-6.500 -16L-6.500 4Q0 7 5 3L3.800 -9Z" fill={SKIN_FAR} />
@@ -111,7 +126,14 @@ function Head() {
       <path d="M6 -28.300Q8.300 -29.600 10.200 -28.300" stroke="#1A1412" strokeWidth="1.100" fill="none" strokeLinecap="round" />
       <ellipse cx="8.500" cy="-25.300" rx="1.500" ry="1.050" fill="#fff" />
       <circle cx="9" cy="-25.300" r=".95" fill="#1A1412" />
-      <path d="M11.800 -15.500Q10 -15.200 8.700 -16" stroke={SKIN_LINE} strokeWidth=".8" fill="none" strokeLinecap="round" />
+      {smile > 0.4 ? (
+        <>
+          <path d="M12.100 -16Q9.500 -15.600 6.600 -17Q7.200 -11.800 11.700 -12.900Z" fill="#4A1F18" />
+          <path d="M12.100 -16Q9.500 -15.600 6.600 -17L7 -15.500Q9.500 -14.300 11.900 -14.700Z" fill="#fff" />
+        </>
+      ) : (
+        <path d="M11.800 -15.500Q10 -15.200 8.700 -16" stroke={SKIN_LINE} strokeWidth=".8" fill="none" strokeLinecap="round" />
+      )}
     </g>
   );
 }
@@ -122,30 +144,38 @@ function Person({ lt, handOpacity }: { lt: number; handOpacity: number }) {
   const amp = 0.4 * (1 - easeInOut(prog(lt, WALK - 0.5, 0.5)));
   const phase = ((x + 34) / 80) * Math.PI;
 
-  const leg = (ph: number, stand: number) => {
-    const thigh = Math.sin(ph) * amp + stand;
-    const shin = thigh - Math.max(0, Math.cos(ph)) * amp * 1.9 - stand * 0.4; // knee folds as the leg swings forward
+  const { up, crouch, tuck } = jumpAt(lt);
+  const joy = easeInOut(prog(lt, JUMP_AT - 0.3, 0.35));
+
+  const leg = (ph: number, stand: number, bend: number) => {
+    const thigh = Math.sin(ph) * amp + stand + bend * 0.55;
+    const shin = thigh - Math.max(0, Math.cos(ph)) * amp * 1.9 - stand * 0.4 - bend * 1.15; // knee folds as the leg swings forward
     const knee = { x: Math.sin(thigh) * 49, y: Math.cos(thigh) * 49 };
     return { knee, foot: { x: knee.x + Math.sin(shin) * 45, y: knee.y + Math.cos(shin) * 45 }, shin };
   };
-  const near = leg(phase, -0.1);
-  const far = leg(phase + Math.PI, 0.13); // feet slightly apart once standing
-  const hip: Pt = { x, y: FLOOR - 6 - Math.max(near.foot.y, far.foot.y) };
+  const FAR = 0.13; // feet slightly apart once standing
+  const NEAR = -0.1;
+  const planted = Math.max(leg(phase, NEAR, crouch).foot.y, leg(phase + Math.PI, FAR, crouch).foot.y);
+  const near = leg(phase, NEAR, crouch + tuck * 0.75);
+  const far = leg(phase + Math.PI, FAR, crouch + tuck * 0.5);
+  const hip: Pt = { x, y: FLOOR - 6 - planted - up };
   const shoulder: Pt = { x: x - 1, y: hip.y - 49 };
 
   // Free hand: swings, reaches for the keypad, then drops once the power is back.
   const reach = easeInOut(prog(lt, WALK - 0.15, 0.5)) * (1 - easeInOut(prog(lt, LIGHTS_AT + 0.15, 0.7)));
   const sw = 0.1 - Math.sin(phase) * amp * 0.9;
   const hang: Pt = { x: shoulder.x + Math.sin(sw) * 51, y: shoulder.y + Math.cos(sw) * 51 };
-  const wrist: Pt = { x: lerp(hang.x, CIU.x - 1, reach), y: lerp(hang.y, CIU.y + 44, reach) };
+  const work: Pt = { x: lerp(hang.x, CIU.x - 1, reach), y: lerp(hang.y, CIU.y + 44, reach) };
+  // Both arms go up for the jumps, phone still in hand, and dip with each landing.
+  const wrist = mix(work, { x: shoulder.x - 24, y: shoulder.y - 42 + crouch * 13 }, joy);
   const farShoulder: Pt = { x: x + 4, y: shoulder.y + 1 };
-  const phoneWrist: Pt = { x: x + 17, y: shoulder.y + 23 };
+  const phoneWrist = mix({ x: x + 17, y: shoulder.y + 23 }, { x: x + 25, y: shoulder.y - 41 + crouch * 13 }, joy);
   // Looks down at the phone, across to the keypad, then up at the light.
   const look = 10 * (1 - prog(lt, WALK - 0.2, 0.4)) - 11 * easeInOut(prog(lt, LIGHTS_AT + 0.2, 0.5));
 
   const drawLeg = (l: typeof near, jeans: string, shoe: string) => (
     <g transform={`translate(${hip.x} ${hip.y})`}>
-      <g transform={`translate(${l.foot.x} ${l.foot.y}) rotate(${(-l.shin * 180 * amp) / 0.4 / Math.PI})`}>
+      <g transform={`translate(${l.foot.x} ${l.foot.y}) rotate(${(-l.shin * 180 * amp) / 0.4 / Math.PI + tuck * 26})`}>
         <path d="M-5.500 -5H4.500C6 -2 13 -1.500 14.500 3.500H-6C-7 0 -6.500 -3 -5.500 -5Z" fill={shoe} />
         <path d="M-6.300 3H14.600Q15 6 13 6H-5.500Q-6.500 6 -6.300 3Z" fill="#fff" />
       </g>
@@ -156,18 +186,18 @@ function Person({ lt, handOpacity }: { lt: number; handOpacity: number }) {
 
   return (
     <g>
-      <ellipse cx={x + 3} cy={FLOOR + 2} rx="30" ry="4" fill="#000" opacity=".22" />
+      <ellipse cx={x + 3} cy={FLOOR + 2} rx={30 - up * 0.3} ry={4 - up * 0.04} fill="#000" opacity={0.22 - up * 0.003} />
       <Arm from={farShoulder} wrist={phoneWrist} sleeve="#1857B8" skin={SKIN_FAR} holding />
       {drawLeg(far, '#26304A', '#3A4152')}
       {drawLeg(near, '#33405F', '#5C667E')}
       <g transform={`translate(${x} ${hip.y})`}>
-        <g transform={`translate(1 -54.500) rotate(${look})`}><Head /></g>
+        <g transform={`translate(1 -54.500) rotate(${look})`}><Head smile={joy} /></g>
         {/* T-shirt */}
         <path d="M-12.500 9C-13 -6 -15.500 -34 -11 -48Q-9 -56 -5 -58Q1 -54 6 -58C12 -55 15 -44 14.500 -32C14 -18 12.500 -6 12.800 9Q0 12.500 -12.500 9Z" fill="#1F6FE5" />
         <path d="M-12.500 9C-13 -6 -15.500 -34 -11 -48Q-9 -56 -5 -58C-9 -44 -9 -14 -6 10.200Q-9.500 10 -12.500 9Z" fill="#1A5FC8" />
         <path d="M-5.600 -58Q1 -52.500 6.600 -58" fill="none" stroke="#1550AE" strokeWidth="1.800" strokeLinecap="round" />
       </g>
-      <Arm from={shoulder} wrist={wrist} sleeve="#2B79EE" skin={SKIN} point={reach} opacity={handOpacity} />
+      <Arm from={shoulder} wrist={wrist} sleeve="#2B79EE" skin={SKIN} point={reach} bend={1 - 2 * joy} opacity={handOpacity} />
     </g>
   );
 }
