@@ -7,7 +7,7 @@ import {
   ArrowRight, Building2, Check, ChevronLeft, ChevronRight, CircleCheck, Copy, FileText, Gauge, History, Home, LifeBuoy, LogIn, Mail,
   Search, ShieldCheck, ShoppingCart, Smartphone, Store, Zap,
 } from 'lucide-react';
-import PromoFilm, { PAYBILL, filmIsDark, homeEditingAt, islandAt, useFilmClock } from '@/components/promo/PromoFilm';
+import PromoFilm, { PAYBILL, filmIsDark, islandAt, useFilmClock } from '@/components/promo/PromoFilm';
 import { APP_NAME, LogoLockup, LogoMark, Wordmark } from '@/components/brand/Logo';
 import AppLoader from '@/components/shared/AppLoader';
 import { useAuthStore } from '@/stores/authStore';
@@ -28,7 +28,7 @@ function Phone() {
   return (
     <div className="lp-device" aria-hidden="true">
       <div className="lp-screen">
-        <StatusBar light={filmIsDark(t)} dimmed={!!island || homeEditingAt(t)} />
+        <StatusBar light={filmIsDark(t)} dimmed={!!island} />
         <div className={`lp-island${island ? ' open' : ''}`}>
           <span className="lp-island-mark"><LogoMark size={18} /></span>
           <span className="lp-island-text">{island}</span>

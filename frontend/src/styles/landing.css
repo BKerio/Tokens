@@ -362,8 +362,6 @@
 
 /* Widgets (2×2) */
 .pf-wslot { position: absolute; width: 124px; display: flex; flex-direction: column; align-items: center; gap: 5px; }
-.pf-wslot > .pf-wlayer, .pf-wslot > .pf-widget { display: block; width: 124px; height: 124px; }
-.pf-wslot > .pf-wlayer + .pf-wlayer { margin-top: -124px; }
 .pf-wslot .pf-app-label { margin-top: 0; }
 .pf-widget { position: relative; width: 124px; height: 124px; border-radius: 22px; overflow: hidden; display: flex; flex-direction: column; box-shadow: 0 6px 18px rgba(0, 20, 80, .25); }
 .pf-weather { padding: 11px 12px; background: linear-gradient(180deg, #4D8FE8, #2D63C8); color: #fff; }
@@ -378,29 +376,17 @@
 .pf-photo-hill.b { width: 160px; height: 96px; left: 30px; top: 40px; background: #2C426E; }
 .pf-photo-cap { position: absolute; left: 10px; bottom: 9px; display: flex; flex-direction: column; font-size: 12px; font-weight: 700; color: #fff; letter-spacing: -.01em; text-shadow: 0 1px 4px rgba(0, 0, 0, .4); }
 .pf-photo-cap small { font-size: 8px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; opacity: .85; }
-.pf-meterw { padding: 10px 11px; background: #fff; color: #000; transition: box-shadow .3s; }
-.pf-mw-head { display: flex; align-items: center; gap: 5px; font-size: 9px; font-weight: 600; color: #6E6E73; }
-.pf-mw-ring { position: relative; align-self: center; margin-top: 4px; width: 62px; height: 62px; }
-.pf-mw-ring svg { position: absolute; inset: 0; }
-.pf-mw-ring > span { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1; }
-.pf-mw-ring b { font-size: 15px; font-weight: 700; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
-.pf-mw-ring small { font-size: 7.5px; font-weight: 600; color: #8E8E93; margin-top: 1px; }
-.pf-mw-foot { margin-top: auto; align-self: center; display: inline-flex; align-items: center; gap: 3px; padding: 2px 7px; border-radius: 99px; font-size: 8px; font-weight: 700; color: #1E8E3E; background: #E6F7EB; white-space: nowrap; }
-.pf-mw-foot.low { color: #B35C00; background: #FFF1DE; }
-
-/* Edit mode: Edit / Done pills and the Edit menu */
-.pf-home-dim { position: absolute; inset: 0; background: #000; pointer-events: none; }
-.pf-edit-pill { position: absolute; top: 13px; width: 44px; height: 26px; border-radius: 99px; display: grid; place-items: center; font-size: 12px; font-weight: 600; color: #fff; background: rgba(120, 130, 150, .45); backdrop-filter: blur(12px); box-shadow: inset 0 0 0 .5px rgba(255, 255, 255, .3); z-index: 3; transition: background .12s; }
-.pf-edit-pill.on { background: rgba(200, 210, 230, .6); }
-.pf-menu { position: absolute; left: 14px; width: 184px; border-radius: 14px; overflow: hidden; background: rgba(28, 30, 40, .78); backdrop-filter: blur(24px) saturate(160%); box-shadow: 0 12px 34px rgba(0, 0, 0, .35); transform-origin: 24px 0; z-index: 4; }
-.pf-menu-row { display: flex; align-items: center; justify-content: space-between; padding: 0 12px 0 14px; font-size: 12.5px; color: #fff; letter-spacing: -.01em; transition: background .1s; }
-.pf-menu-row + .pf-menu-row { border-top: .5px solid rgba(255, 255, 255, .14); }
-.pf-menu-row svg { opacity: .9; }
-.pf-menu-row.on { background: rgba(255, 255, 255, .16); }
 
 .pf-home-scrim { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(6, 16, 60, 0) 40%, rgba(6, 16, 60, .78) 62%, rgba(6, 16, 60, .55) 100%); pointer-events: none; }
-.pf-home-caption { position: absolute; left: 22px; right: 22px; top: 404px; font-size: 28px; font-weight: 600; line-height: 1.05; letter-spacing: -.035em; color: #fff; text-shadow: 0 2px 12px rgba(0, 0, 0, .35); }
+.pf-home-caption { position: absolute; left: 22px; right: 22px; top: 404px; font-size: 26px; font-weight: 600; line-height: 1.05; letter-spacing: -.035em; color: #fff; text-shadow: 0 2px 12px rgba(0, 0, 0, .35); }
 .pf-home-caption .pf-accent { color: #9EC5FF; }
+
+/* The house: token keyed into the CIU, lights come up */
+.pf-house { background: #050A20; }
+.pf-house svg { display: block; }
+.pf-ciu-lcd { font-family: var(--font-mono); font-weight: 600; fill: #1D2B1A; }
+.pf-house-scrim { position: absolute; left: 0; right: 0; bottom: 0; height: 190px; background: linear-gradient(180deg, rgba(20, 10, 4, 0), rgba(20, 10, 4, .72) 60%); pointer-events: none; }
+.pf-house-caption { position: absolute; left: 22px; right: 22px; top: 578px; font-size: 27px; font-weight: 600; line-height: 1.08; letter-spacing: -.035em; color: #fff; }
 
 /* Finger tap */
 .pf-tap { position: absolute; width: 46px; height: 46px; border-radius: 99px; background: rgba(255, 255, 255, .55); border: 2px solid rgba(0, 0, 0, .12); box-shadow: 0 0 0 6px rgba(31, 111, 229, .18); pointer-events: none; z-index: 8; }
