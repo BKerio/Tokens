@@ -162,7 +162,6 @@
 .pf-h1 { position: absolute; left: 22px; right: 22px; margin: 0; font-size: 38px; font-weight: 600; line-height: 1.02; letter-spacing: -.04em; }
 .pf-on-dark { color: #fff; }
 .pf-word { display: inline-block; will-change: transform, opacity, filter; }
-.pf-serif { font-family: "Instrument Serif", "Times New Roman", serif; font-style: italic; font-weight: 400; letter-spacing: -.02em; font-size: 1.14em; }
 .pf-blue { color: #1F6FE5; }
 .pf-kicker { position: absolute; left: 24px; font-family: var(--font-mono); font-size: 9px; color: #8E8E93; display: inline-block; }
 .pf-mono { font-family: var(--font-mono); font-size: 8px; letter-spacing: .02em; color: #8E8E93; }
@@ -219,6 +218,7 @@
 /* End card */
 .pf-end { display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding-bottom: 30px; }
 .pf-tagline { margin: 22px 0 0; font-size: 15px; line-height: 1.25; color: #3A3A3C; letter-spacing: -.01em; }
+.pf-account { margin-top: 4px; font-size: 24px; font-weight: 600; letter-spacing: -.03em; }
 .pf-cta { margin-top: 20px; padding: 10px 22px; border-radius: 99px; background: #1F6FE5; color: #fff; font-size: 13px; font-weight: 600; display: inline-block; }
 .pf-foot { position: absolute; bottom: 46px; left: 0; right: 0; text-align: center; display: block; }
 
@@ -400,7 +400,7 @@
 
 .pf-home-scrim { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(6, 16, 60, 0) 40%, rgba(6, 16, 60, .78) 62%, rgba(6, 16, 60, .55) 100%); pointer-events: none; }
 .pf-home-caption { position: absolute; left: 22px; right: 22px; top: 404px; font-size: 28px; font-weight: 600; line-height: 1.05; letter-spacing: -.035em; color: #fff; text-shadow: 0 2px 12px rgba(0, 0, 0, .35); }
-.pf-home-caption .pf-serif { color: #9EC5FF; }
+.pf-home-caption .pf-accent { color: #9EC5FF; }
 
 /* Finger tap */
 .pf-tap { position: absolute; width: 46px; height: 46px; border-radius: 99px; background: rgba(255, 255, 255, .55); border: 2px solid rgba(0, 0, 0, .12); box-shadow: 0 0 0 6px rgba(31, 111, 229, .18); pointer-events: none; z-index: 8; }

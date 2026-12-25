@@ -487,7 +487,7 @@ const STORY: Chapter[] = [
           }
         />
         <span className="pf-home-caption" style={rise(lt, 3.6, 0.5, 18)}>
-          Token on your phone<br /><span className="pf-serif">in seconds.</span>
+          Token on your phone<br /><span className="pf-accent">in seconds.</span>
         </span>
       </>
     ),
@@ -504,7 +504,7 @@ const STORY: Chapter[] = [
         <p className="pf-tagline">
           <Words t={lt} at={1.5} words={['Paybill', PAYBILL, '·', 'Account:']} gap={0.08} />
           <br />
-          <span className="pf-serif pf-blue pf-word" style={{ ...rise(lt, 1.9, 0.5, 14), fontSize: 30 }}>till#meter no.</span>
+          <span className="pf-blue pf-word pf-account" style={rise(lt, 1.9, 0.5, 14)}>till#meter no.</span>
         </p>
         <span className="pf-cta" style={pop(lt, 2.3, 0.45)}>Buy tokens</span>
         <span className="pf-mono pf-foot" style={rise(lt, 2.5)}>m-pesa · sts · sms</span>
