@@ -1,21 +1,26 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import {
-  Calculator, Camera, CardSim, ChevronLeft, ChevronRight, CloudSun, Compass, Copy, Delete, Folder, Heart, ListChecks, Mail,
-  Map as MapIcon, MessageCircle, Music, Navigation, NotebookPen, Paintbrush, Phone, Settings, SquarePlus, Sun, Video, Wallet, Zap,
+  Calculator, Camera, CardSim, ChevronLeft, ChevronRight, CloudSun, Compass, Delete, Folder, Heart, ListChecks, Mail,
+  Map as MapIcon, MessageCircle, Music, Navigation, NotebookPen, Phone, Settings, Sun, Video, Wallet,
 } from 'lucide-react';
 import { LogoMark, Wordmark } from '@/components/brand/Logo';
+import HouseScene, { HOUSE_DURATION, houseIsDark } from './HouseScene';
+import { backOut, clamp, CPS, easeInOut, easeOut, prog, rise, typedCount } from './timing';
 
 /**
  * The hero iPhone film: buying a token the way most customers actually do it.
- * Home screen (opens in edit mode and adds the TokenPap widget) → SIM Toolkit → M-PESA → Lipa na M-PESA → Pay Bill → business
+ * Home screen → SIM Toolkit → M-PESA → Lipa na M-PESA → Pay Bill → business
  * no. (NCBA paybill) → account no. (vendor till#meter number) → amount → PIN →
  * confirm, then the M-PESA receipt and the token SMS drop in as notifications.
+ * Then the customer keys the token into the CIU at home and the lights come up.
  *
  * Drawn in code from one timeline (seconds); every frame is a pure function
  * of `t`, so any moment can be frozen with ?film=12.3 for review.
  */
 
-const BASE_DURATION = 28; // the paybill story; the edit-mode intro (INTRO) is added in front
+const HOUSE_START = 24.4; // the token has been read; cut to the house
+const END_START = HOUSE_START + HOUSE_DURATION - 0.4; // closing card wipes over the lit room
+export const FILM_DURATION = END_START + 3.6;
 const W = 308; // design size; the film scales to the actual screen
 const H = 682;
 
@@ -27,19 +32,6 @@ const ACCOUNT = `218262#${METER}`;
 const AMOUNT = '500';
 const TOKEN = '45219087331266041180';
 const TOKEN_DASHED = TOKEN.match(/.{1,4}/g)!.join('-');
-
-// ── Timing helpers ────────────────────────────────────────────────────────────
-const clamp = (v: number, a = 0, b = 1) => Math.min(b, Math.max(a, v));
-const prog = (t: number, start: number, dur: number) => clamp((t - start) / dur);
-const easeOut = (x: number) => 1 - Math.pow(1 - x, 3);
-const easeInOut = (x: number) => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2);
-const backOut = (x: number) => { const c1 = 1.70158, c3 = c1 + 1; return 1 + c3 * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2); };
-
-/** Opacity + lift + de-blur reveal. */
-function rise(t: number, at: number, dur = 0.45, dist = 14): CSSProperties {
-  const e = easeOut(prog(t, at, dur));
-  return { opacity: e, transform: `translateY(${(1 - e) * dist}px)`, filter: e < 1 ? `blur(${(1 - e) * 5}px)` : undefined };
-}
 
 function pop(t: number, at: number, dur = 0.5): CSSProperties {
   const x = prog(t, at, dur);
@@ -58,10 +50,6 @@ function Words({ t, at, words, gap = 0.1 }: { t: number; at: number; words: stri
     </>
   );
 }
-
-/** Keypad typing speed (digits per second). */
-const CPS = 9;
-const typedCount = (t: number, at: number, len: number) => Math.floor(clamp((t - at) * CPS, 0, len));
 
 /** iOS push: the new screen slides in from the right. */
 const push = (lt: number): CSSProperties => ({ transform: `translateX(${(1 - easeInOut(prog(lt, 0, 0.42))) * 100}%)`, boxShadow: '-12px 0 30px rgba(0,0,0,.12)' });
@@ -117,17 +105,6 @@ const SIM_INDEX = APPS.findIndex((a) => a.label === 'SIM Toolkit');
 const SIM_X = appX(SIM_INDEX) + ICON / 2;
 const SIM_Y = appY(SIM_INDEX) + ICON / 2;
 
-// Edit-mode chrome: "Edit" / "Done" pills beside the Dynamic Island, and the Edit menu.
-const PILL_Y = 26; // pill centre
-const PILL_CX = 38;
-const MENU_TOP = 44;
-const MENU_ROW = 34;
-const MENU: [string, typeof Phone][] = [['Add Widget', SquarePlus], ['Customize', Paintbrush], ['Edit Pages', Copy]];
-
-/** Seconds of edit-mode intro played on the home screen before the SIM Toolkit tap. */
-const INTRO = 3;
-export const FILM_DURATION = BASE_DURATION + INTRO;
-
 function ClockFace() {
   const hand = (deg: number, len: number, w: number, color: string) => {
     const r = ((deg - 90) * Math.PI) / 180;
@@ -180,43 +157,7 @@ function PhotosWidget() {
   );
 }
 
-/** TokenPap's own widget: units left on the meter, ring turns green once topped up. */
-function MeterWidget({ units, glow = 0 }: { units: number; glow?: number }) {
-  const low = units < 5;
-  const C = 2 * Math.PI * 25;
-  const frac = clamp(units / 25);
-  return (
-    <div className="pf-widget pf-meterw" style={glow ? { boxShadow: `0 0 0 ${2 * glow}px #34C759, 0 0 ${24 * glow}px rgba(52,199,89,.6)` } : undefined}>
-      <span className="pf-mw-head"><LogoMark size={15} /> Meter ···2848</span>
-      <span className="pf-mw-ring">
-        <svg width="62" height="62" viewBox="-31 -31 62 62">
-          <circle r="25" fill="none" stroke="#EEF0F4" strokeWidth="6" />
-          <circle r="25" fill="none" stroke={low ? '#FF9500' : '#34C759'} strokeWidth="6" strokeLinecap="round" strokeDasharray={`${C * frac} ${C}`} transform="rotate(-90)" />
-        </svg>
-        <span><b>{units.toFixed(1)}</b><small>kWh</small></span>
-      </span>
-      <span className={`pf-mw-foot${low ? ' low' : ''}`}><Zap size={9} fill="currentColor" strokeWidth={0} />{low ? 'Low · top up' : 'Topped up · ~9 days'}</span>
-    </div>
-  );
-}
-
-interface HomeProps {
-  /** 0..1: how far into edit mode (Edit / Done pills shown). */
-  edit?: number;
-  /** 0..1: the Edit menu popover. */
-  menu?: number;
-  menuHot?: number | null;
-  /** Which edit pill is under the finger. */
-  pill?: 'edit' | 'done' | null;
-  /** 0..1: Photos widget swapped out for the TokenPap meter widget. */
-  widget?: number;
-  units?: number;
-  glow?: number;
-  pressSim?: boolean;
-}
-
-function HomeScreen({ edit = 0, menu = 0, menuHot = null, pill = null, widget = 1, units = 3.2, glow = 0, pressSim = false }: HomeProps) {
-  const swapIn = widget <= 0 ? 0 : backOut(widget);
+function HomeScreen({ pressSim = false }: { pressSim?: boolean }) {
   return (
     <div className="pf-scene pf-home">
       <div className="pf-wall"><i className="w1" /><i className="w2" /><i className="w3" /></div>
@@ -227,9 +168,8 @@ function HomeScreen({ edit = 0, menu = 0, menuHot = null, pill = null, widget = 
         <span className="pf-app-label">Weather</span>
       </span>
       <span className="pf-wslot" style={{ left: GRID_X + WIDGET + GRID_GAP, top: WIDGET_Y }}>
-        {widget < 1 && <span className="pf-wlayer" style={{ opacity: 1 - widget, transform: `scale(${1 - 0.25 * widget})` }}><PhotosWidget /></span>}
-        {widget > 0 && <span className="pf-wlayer" style={{ opacity: clamp(widget * 3), transform: `scale(${0.55 + 0.45 * swapIn})` }}><MeterWidget units={units} glow={glow} /></span>}
-        <span className="pf-app-label">{widget > 0.5 ? 'TokenPap' : 'Photos'}</span>
+        <PhotosWidget />
+        <span className="pf-app-label">Photos</span>
       </span>
 
       <div className="pf-apps">
@@ -244,24 +184,6 @@ function HomeScreen({ edit = 0, menu = 0, menuHot = null, pill = null, widget = 
       <div className="pf-dock">
         {DOCK.map((app) => <AppIcon key={app.label} app={app} />)}
       </div>
-
-      {edit > 0 && (
-        <>
-          <div className="pf-home-dim" style={{ opacity: menu * 0.32 }} />
-          <span className={`pf-edit-pill${pill === 'edit' || menu > 0.5 ? ' on' : ''}`} style={{ left: PILL_CX - 22, opacity: edit }}>Edit</span>
-          <span className={`pf-edit-pill${pill === 'done' ? ' on' : ''}`} style={{ right: PILL_CX - 22, opacity: edit }}>Done</span>
-          {menu > 0 && (
-            <div className="pf-menu" style={{ top: MENU_TOP, opacity: clamp(menu * 2), transform: `scale(${0.5 + 0.5 * easeOut(menu)})` }}>
-              {MENU.map(([label, Icon], i) => (
-                <div key={label} className={`pf-menu-row${menuHot === i ? ' on' : ''}`} style={{ height: MENU_ROW }}>
-                  <span>{label}</span>
-                  <Icon size={14} strokeWidth={2} />
-                </div>
-              ))}
-            </div>
-          )}
-        </>
-      )}
     </div>
   );
 }
@@ -360,34 +282,18 @@ function bannerY(lt: number, inAt: number, outAt?: number) {
 
 // ── Chapters ──────────────────────────────────────────────────────────────────
 
-interface Chapter { start: number; end: number; label: string; dark?: boolean; render: (lt: number) => ReactNode; enter: (lt: number) => CSSProperties }
+interface Chapter { start: number; end: number; label: string; dark?: boolean | ((lt: number) => boolean); render: (lt: number) => ReactNode; enter: (lt: number) => CSSProperties }
 
-// Times below are on the 28s paybill story; every chapter after 'home' is shifted by INTRO.
-const STORY: Chapter[] = [
+const CHAPTERS: Chapter[] = [
   {
-    // Opens jiggling in edit mode: Edit → Add Widget drops in the TokenPap meter
-    // widget (low on units) → Done, then the usual SIM Toolkit tap.
     start: 0, end: 2.75, label: 'home', dark: true,
     enter: (lt) => ({ opacity: easeOut(prog(lt, 0, 0.35)) }),
-    render: (lt) => {
-      const s = lt - INTRO;
-      return (
-        <>
-          <HomeScreen
-            edit={1 - easeOut(prog(lt, 2.4, 0.3))}
-            menu={easeOut(prog(lt, 0.6, 0.3)) * (1 - easeOut(prog(lt, 1.45, 0.2)))}
-            menuHot={lt > 1.2 && lt < 1.5 ? 0 : null}
-            pill={lt > 0.45 && lt < 0.75 ? 'edit' : lt > 2.2 && lt < 2.45 ? 'done' : null}
-            widget={prog(lt, 1.6, 0.6)}
-            pressSim={s > 1.45 && s < 1.9}
-          />
-          <Tap lt={lt} at={0.6} x={PILL_CX} y={PILL_Y} />
-          <Tap lt={lt} at={1.3} x={84} y={MENU_TOP + MENU_ROW / 2} />
-          <Tap lt={lt} at={2.3} x={W - PILL_CX} y={PILL_Y} />
-          <Tap lt={lt} at={INTRO + 1.6} x={SIM_X} y={SIM_Y} />
-        </>
-      );
-    },
+    render: (lt) => (
+      <>
+        <HomeScreen pressSim={lt > 1.45 && lt < 1.9} />
+        <Tap lt={lt} at={1.6} x={SIM_X} y={SIM_Y} />
+      </>
+    ),
   },
   {
     start: 2.2, end: 4.75, label: 'sim toolkit',
@@ -465,8 +371,7 @@ const STORY: Chapter[] = [
     enter: (lt) => ({ opacity: easeOut(prog(lt, 0, 0.35)), transform: `scale(${1.06 - 0.06 * easeOut(prog(lt, 0, 0.45))})` }),
     render: (lt) => (
       <>
-        {/* Once the token SMS is read, the meter widget refills: 3.2 + 17.3 kWh. */}
-        <HomeScreen units={3.2 + 17.3 * easeInOut(prog(lt, 4.55, 0.8))} glow={prog(lt, 4.45, 0.3) * (1 - prog(lt, 5.6, 0.5))} />
+        <HomeScreen />
         <div className="pf-home-scrim" style={{ opacity: easeOut(prog(lt, 3.5, 0.5)) }} />
         <Banner
           y={bannerY(lt, 0.7, 2.35)}
@@ -493,7 +398,12 @@ const STORY: Chapter[] = [
     ),
   },
   {
-    start: 24.4, end: BASE_DURATION + 0.01, label: 'tokenpap',
+    start: HOUSE_START, end: END_START + 0.6, label: 'house', dark: houseIsDark,
+    enter: (lt) => ({ opacity: easeOut(prog(lt, 0, 0.4)) }),
+    render: (lt) => <HouseScene lt={lt} token={TOKEN} />,
+  },
+  {
+    start: END_START, end: FILM_DURATION + 0.01, label: 'tokenpap',
     enter: (lt) => ({ clipPath: `circle(${easeInOut(prog(lt, 0, 0.55)) * 120}% at 50% 42%)` }),
     render: (lt) => (
       <div className="pf-scene pf-white pf-end">
@@ -513,27 +423,19 @@ const STORY: Chapter[] = [
   },
 ];
 
-const CHAPTERS: Chapter[] = STORY.map((c) =>
-  c.label === 'home' ? { ...c, end: c.end + INTRO } : { ...c, start: c.start + INTRO, end: c.end + INTRO },
-);
-
-/** Home-screen edit mode hides the status bar (the Edit / Done pills take its place). */
-export function homeEditingAt(t: number): boolean {
-  return t < 2.7;
-}
-
 /** Whether the frontmost chapter at time t is dark, so the phone's status bar flips to white. */
 export function filmIsDark(t: number): boolean {
   // A chapter only counts once its entry has covered the top of the screen,
   // otherwise white chrome would sit on the outgoing (light) scene.
   const covering = CHAPTERS.filter((c) => t >= c.start + 0.3 && t < c.end);
   const top = covering[covering.length - 1] ?? CHAPTERS.find((c) => t >= c.start && t < c.end);
-  return !!top && !!top.dark;
+  if (!top) return false;
+  return typeof top.dark === 'function' ? top.dark(t - top.start) : !!top.dark;
 }
 
 /** What the phone's Dynamic Island shows at time t (while the payment is being sent). */
 export function islandAt(t: number): string | null {
-  if (t > 17.85 + INTRO && t < 19.0 + INTRO) return 'M-PESA · Sending Ksh500';
+  if (t > 17.85 && t < 19.0) return 'M-PESA · Sending Ksh500';
   return null;
 }
 
@@ -542,7 +444,7 @@ export function useFilmClock(): number {
   const frozen = typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('film') : null;
   const reduced = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
   // Reduced motion: hold on the token SMS, the frame that tells the whole story.
-  const [t, setT] = useState(frozen ? Number(frozen) : reduced ? 22.3 + INTRO : 0);
+  const [t, setT] = useState(frozen ? Number(frozen) : reduced ? 22.3 : 0);
 
   useEffect(() => {
     if (frozen || reduced) return;
